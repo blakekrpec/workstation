@@ -34,6 +34,14 @@ it would churn this repo and make each converge reset the wallpaper. If you ever
 need something else from under `/org/gnome/desktop/` (window keybindings, say),
 add it as its own narrow subtree rather than widening this one.
 
+`shell.ini` pins `disable-user-extensions=false` even though a fresh dump only
+shows the key when it is non-default. Something can flip that switch to `true`
+on its own (the global toggle in Extension Manager, for one), and when it is on
+every extension under `~/.local/share/gnome-shell/extensions` (Vitals,
+multi-monitors-bar) stays installed and listed in `enabled-extensions` but never
+loads. `dconf load` only merges, so a dump that leaves the key out never turns
+it back off. Keep the line when you re-capture `shell.ini`.
+
 On GNOME 46 the accent colour is not `org.gnome.desktop.interface accent-color`
 — that key arrives in GNOME 47. Ubuntu expresses it through the Yaru variant, so
 blue + dark reads as `gtk-theme='Yaru-blue-dark'` and `icon-theme='Yaru-blue'`.
