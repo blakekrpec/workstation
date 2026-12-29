@@ -1,9 +1,12 @@
 ---
-# Augments that make Claude Code cheaper or smarter. Each is independent and
-# individually switchable — see defaults/main.yml.
+# Binary augments that make Claude Code cheaper or smarter — each installs
+# its own binary, independent of whether the `claude` role ran. Full-only:
+# work's own ansible already installs these three (see group_vars/all.yml).
+# Plugin augments (caveman) live in roles/claude_plugins
+# instead, since those run under `dev` too.
 #
 # Split into one file per tool because their install mechanisms have nothing
-# in common: a Rust binary, an npm package, a Python CLI, and a plugin.
+# in common: a Rust binary, an npm package, a Python CLI.
 #
 # import_tasks, not include_tasks: tags on a *dynamic* include gate only the
 # include itself, so `--tags rtk` would run the include and then skip every
@@ -23,8 +26,3 @@
   ansible.builtin.import_tasks: graphify.yml
   when: llm_augment_graphify
   tags: [graphify]
-
-- name: llm_augments | caveman (terse output style)
-  ansible.builtin.import_tasks: caveman.yml
-  when: llm_augment_caveman
-  tags: [caveman]

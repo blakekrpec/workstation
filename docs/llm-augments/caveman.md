@@ -8,11 +8,15 @@ Upstream: https://github.com/JuliusBrussee/caveman
 
 ## What's installed, and where
 
-Machine-wide, via `roles/llm_augments/tasks/caveman.yml`, but through
+Machine-wide, via `roles/claude_plugins/tasks/caveman.yml`, but through
 Claude Code's own **plugin marketplace** rather than symlinked from this
 repo — that's what lets `claude plugin update` keep working normally
 instead of fighting the Ansible-managed files. The role just adds the
 marketplace and installs the plugin if not already present.
+
+Part of the `claude_plugins` role (not `llm_augments`): it's a Claude Code
+plugin, not a binary, so it runs under both the `dev` and `full` profiles —
+see [the profile tiers](../../README.md#profiles).
 
 ## Turning it off
 

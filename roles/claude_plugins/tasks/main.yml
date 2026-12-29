@@ -1,0 +1,39 @@
+---
+# Claude Code *plugin* augments — installed via `claude plugin install`, as
+# opposed to roles/llm_augments (binaries: rtk, beads, graphify). Split out
+# because this is the one slice of Claude tooling work's own ansible doesn't
+# already provide, so it runs under both `dev` and `full` (see
+# group_vars/all.yml), while llm_augments stays full-only.
+#
+# Plugins need a `claude` CLI to exist, but under `dev` nothing here installs
+# it — that's roles/claude, full-only, since work's playbook is expected to
+# provide the CLI there. So detect it once and queue a notice instead of
+# failing the run when it's missing.
+
+- name: claude_plugins | detect CLI
+  ansible.builtin.shell:
+    executable: /bin/bash
+    cmd: |
+      export NVM_DIR="$HOME/.nvm"
+      . "$NVM_DIR/nvm.sh" >/dev/null 2>&1
+      command -v claude
+  register: claude_plugins_cli
+  changed_when: false
+  failed_when: false
+
+- name: claude_plugins | queue notice when Claude Code is missing
+  when: claude_plugins_cli.rc != 0
+  ansible.builtin.set_fact:
+    workstation_notices: "{{ workstation_notices | default([]) + [claude_plugins_notice] }}"
+  vars:
+    claude_plugins_notice: >-
+      claude_plugins: Claude Code isn't installed, so its plugins
+      (caveman) were skipped. Install Claude Code yourself
+      — work's playbook likely already does this — and re-run
+      `./bootstrap.sh --only claude_plugins`, or run this repo's `full`
+      profile, which installs Claude Code too.
+
+- name: claude_plugins | caveman (terse output style)
+  ansible.builtin.import_tasks: caveman.yml
+  when: llm_augment_caveman and claude_plugins_cli.rc == 0
+  tags: [caveman]

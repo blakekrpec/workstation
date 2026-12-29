@@ -82,6 +82,9 @@
     - role: llm_augments
       tags: [llm_augments, augments]
       when: "'llm_augments' in active_roles"
+    - role: claude_plugins
+      tags: [claude_plugins, augments]
+      when: "'claude_plugins' in active_roles"
     - role: chrome
       tags: [chrome]
       when: "'chrome' in active_roles"

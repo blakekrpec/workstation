@@ -1,0 +1,7 @@
+---
+# Each plugin can be turned off individually, e.g. in host_vars:
+#   llm_augment_caveman: false
+llm_augment_caveman: true          # terse output style
+
+caveman_marketplace: JuliusBrussee/caveman
+caveman_plugin: caveman@caveman

@@ -22,9 +22,12 @@ profiles:
   # Work layer — the visual/editor/dev setup you carry on top of work's own
   # ansible (which provides opencode, docker, etc.). Everything here is also
   # individually --only-able for selective runs.
-  dev: [base, shell, git, fonts, node, neovim, tmux, starship, chrome, obsidian, gnome, nvidia]
+  # claude_plugins rides in dev too: it's the one slice of Claude tooling
+  # work's own ansible doesn't already provide (unlike the claude CLI itself
+  # and the rtk/beads/graphify binaries in llm_augments, both full-only).
+  dev: [base, shell, git, fonts, node, neovim, tmux, starship, chrome, obsidian, gnome, nvidia, claude_plugins]
   # Personal machine — dev plus the tools work provides its own way.
-  full: [base, shell, git, fonts, node, neovim, tmux, starship, chrome, obsidian, gnome, nvidia, claude, llm_augments, docker, unity, unreal]
+  full: [base, shell, git, fonts, node, neovim, tmux, starship, chrome, obsidian, gnome, nvidia, claude_plugins, claude, llm_augments, docker, unity, unreal]
 
 active_roles: "{{ profiles[profile] }}"
 

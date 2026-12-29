@@ -23,9 +23,9 @@ If something is installed by your work's own automation, **don't duplicate it he
 This repo uses a **two-profile model** designed for the work/personal split:
 
 ### `dev` — Work Layer
-**Roles:** base, shell, git, fonts, node, neovim, tmux, starship, chrome, obsidian, gnome, nvidia
+**Roles:** base, shell, git, fonts, node, neovim, tmux, starship, chrome, obsidian, gnome, nvidia, **claude_plugins**
 
-**When to use:** On a work machine where corporate ansible already provides docker, opencode, and infrastructure. Run `./bootstrap.sh --profile dev` to layer your visual/editor/desktop setup on top.
+**When to use:** On a work machine where corporate ansible already provides docker, opencode, the Claude Code CLI, and rtk/beads/graphify. Run `./bootstrap.sh --profile dev` to layer your visual/editor/desktop setup — and the Claude Code plugins work doesn't offer — on top.
 
 **What's included:**
 - Editor stack (neovim + config, tmux + config)
@@ -33,17 +33,30 @@ This repo uses a **two-profile model** designed for the work/personal split:
 - Desktop environment (gnome-terminal, gnome settings/keybinds, extensions)
 - Browsers & productivity (chrome, obsidian)
 - Dev fundamentals (git, fonts, node/nvm)
+- Claude Code *plugins* work doesn't provide: caveman
+  (`claude_plugins` role). This assumes a `claude` CLI already exists (work's
+  own ansible, presumably) — if it doesn't, the role queues an "ACTION
+  REQUIRED" notice instead of failing the run.
 
-**What's excluded:** claude, llm_augments (rtk/graphify/beads/caveman), docker — work provides these via opencode + corporate tooling.
+**What's excluded:** claude (the CLI itself), llm_augments (rtk/graphify/beads — binaries), docker — work provides these via opencode + corporate tooling.
 
 ### `full` — Personal Machine (default)
-**Roles:** `dev` + claude, llm_augments, docker
+**Roles:** `dev` + claude, llm_augments, docker, unity, unreal
 
 **When to use:** Your personal machines. Run `./bootstrap.sh` (no flag needed; `full` is the default).
 
 **Additional tools:**
-- Claude Code CLI + augments (rtk, graphify, beads, caveman)
+- Claude Code CLI itself
+- rtk, graphify, beads (binaries — `llm_augments` role)
 - Docker CE + NVIDIA Container Toolkit
+
+The cut between `llm_augments` and `claude_plugins` is by **mechanism**, not
+by "personal vs. work": `llm_augments` installs binaries via curl/npm/pipx,
+so it doesn't care whether `claude` is present — full-only because work
+already installs rtk/beads/graphify there. `claude_plugins` installs via
+`claude plugin install`, so it needs a `claude` CLI (from either source) —
+it runs under both profiles because work doesn't provide these two plugins
+on either machine.
 
 ---
 
@@ -58,8 +71,17 @@ When adding a new tool/app via agent-driven capture or manual extension:
 
 ### Add to `full` only if:
 - It's a **personal-only infrastructure/LLM tool** that work provides its own way
-- Examples: agent tooling (claude/opencode, their augments), container runtimes, databases, cloud CLIs, internal dev services
+- Examples: agent tooling (claude/opencode), container runtimes, databases, cloud CLIs, internal dev services, LLM-augment *binaries* work already installs (rtk/beads/graphify)
 - Test: "Does work's ansible already install/manage this, or would it conflict with their setup?" → **full only**
+
+### A Claude Code *plugin* is a special case — check `claude_plugins`, not `llm_augments`:
+- It installs via `claude plugin install` rather than a binary, and work
+  doesn't already provide it → add it to `roles/claude_plugins/`, which runs
+  under **both** `dev` and `full` (it only needs a `claude` CLI to exist,
+  not to have been installed by this repo).
+- Test: "Is it a Claude Code plugin work doesn't already have?" → `claude_plugins`
+  (both profiles). "Is it a binary work already installs?" → `llm_augments`
+  (full only).
 
 ### Don't add it at all if:
 - It's work-specific (credentials, internal tools, network config)

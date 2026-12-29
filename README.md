@@ -57,8 +57,45 @@ This repo uses a **two-profile model** designed for the work/personal machine sp
 
 | Profile | Use Case | Roles |
 |---|---|---|
-| `dev` | **Work machine** — layer your visual/editor/desktop setup on top of work's own ansible (which provides opencode, docker, internal tools). | base, shell, git, fonts, node, neovim, tmux, starship, chrome, obsidian, gnome, nvidia |
+| `dev` | **Work machine** — layer your visual/editor/desktop setup on top of work's own ansible (which provides opencode, docker, internal tools, Claude Code itself, and rtk/beads/graphify). | base, shell, git, fonts, node, neovim, tmux, starship, chrome, obsidian, gnome, nvidia, **claude_plugins** |
 | `full` *(default)* | **Personal machine** — everything. `dev` plus the tools work provides its own way. | `dev` + claude, llm_augments, docker, unity, unreal |
+
+The cut isn't "personal vs. infrastructure," it's **does work's own ansible
+already install this specific tool.** That's why Claude tooling itself
+splits across two roles instead of living in one:
+
+```
+                              profile: dev
+        ┌───────────────────────────────────────────────────┐
+        │ base, shell, git, fonts, node, neovim, tmux,       │
+        │ starship, chrome, obsidian, gnome, nvidia          │
+        │                                                    │
+        │ claude_plugins   caveman                           │
+        │                  (Claude Code *plugins* — work's   │
+        │                   ansible doesn't provide these,   │
+        │                   assumes `claude` CLI exists;     │
+        │                   warns via ACTION REQUIRED if not)│
+        └───────────────────────────────────────────────────┘
+                                  │
+                                  │ full = dev +
+                                  ▼
+        ┌───────────────────────────────────────────────────┐
+        │ claude          Claude Code CLI itself             │
+        │ llm_augments    rtk, beads, graphify (binaries)    │
+        │ docker, unity, unreal                              │
+        │                                                    │
+        │ (work's own ansible already installs these three   │
+        │  roles' worth of things, at work — so `dev` skips  │
+        │  them there, and only `full`, on a personal        │
+        │  machine, installs them itself)                    │
+        └───────────────────────────────────────────────────┘
+```
+
+`claude_plugins` vs. `llm_augments` is a split by **mechanism**, not
+importance: `llm_augments` installs binaries (curl/npm/pipx) that don't care
+whether `claude` is present; `claude_plugins` goes through `claude plugin
+install`, so it needs a `claude` CLI — supplied by `roles/claude` under
+`full`, or by work's own ansible under `dev`.
 
 Profiles are defined in `group_vars/all.yml`. `--tags` selects *within* the active profile; `--only` ignores the profile entirely and runs the role(s) you name (comma-separated or repeated flags).
 
@@ -90,7 +127,8 @@ See `AGENTS.md` for the "which profile?" decision tree when adding new roles.
 | `tmux` | clones `tmux-config` to `~/.config/tmux`, plugins at pinned commits, links its scripts into `~/.local/bin`, seeds `~/.config/tmux-sessionizer/tmux-sessionizer.conf` once |
 | `starship` | Starship cross-shell prompt, pinned release, Rose Pine theme |
 | `claude` | Claude Code CLI + symlinks `CLAUDE.md`, `graphify.md`, `skills/`, `agents/`, `commands/`; merges managed keys into `settings.json` |
-| `llm_augments` | rtk, beads, graphify, caveman |
+| `llm_augments` | rtk, beads, graphify (binaries; full-only, work already installs these) |
+| `claude_plugins` | caveman (Claude Code plugin; dev + full) |
 | `chrome` | Google Chrome stable via official deb822 apt source |
 | `obsidian` | Obsidian from GitHub releases (.deb), pinned version |
 | `unity` | Unity Hub via official deb822 apt source (also installed when `unity_dev: true`) |
@@ -106,10 +144,15 @@ under `$HOME`) instead of deleting it.
 
 | Tool | What it is | Install |
 |---|---|---|
-| [rtk](https://github.com/rtk-ai/rtk) | Rust CLI proxy; strips noise from `git status`, `cargo test`, `grep` etc. before it reaches the model | binary → `~/.local/bin` |
-| [beads](https://github.com/gastownhall/beads) | Git-native issue tracker (`bd`); agent memory that survives compaction | `npm -g @beads/bd` |
-| [graphify](https://github.com/Graphify-Labs/graphify) | Turns a repo into a queryable knowledge graph; `/graphify` skill | `pipx install graphifyy` |
-| [caveman](https://github.com/JuliusBrussee/caveman) | Compresses *output* by answering tersely; code and paths byte-preserved | Claude Code plugin |
+| [rtk](https://github.com/rtk-ai/rtk) | Rust CLI proxy; strips noise from `git status`, `cargo test`, `grep` etc. before it reaches the model | binary → `~/.local/bin` (`llm_augments`, full-only) |
+| [beads](https://github.com/gastownhall/beads) | Git-native issue tracker (`bd`); agent memory that survives compaction | `npm -g @beads/bd` (`llm_augments`, full-only) |
+| [graphify](https://github.com/Graphify-Labs/graphify) | Turns a repo into a queryable knowledge graph; `/graphify` skill | `pipx install graphifyy` (`llm_augments`, full-only) |
+| [caveman](https://github.com/JuliusBrussee/caveman) | Compresses *output* by answering tersely; code and paths byte-preserved | Claude Code plugin (`claude_plugins`, dev + full) |
+
+rtk/beads/graphify are full-only because work's own ansible already installs
+them there. caveman runs under `dev` too, since it's
+the one slice of Claude tooling work doesn't provide — see
+[Profiles](#profiles) for the full split.
 
 Longer write-ups (what's global vs. per-repo opt-in, how Claude knows to use
 each one, gotchas) live in [`docs/llm-augments/`](docs/llm-augments/).
@@ -164,8 +207,10 @@ setup, and both are bumped deliberately:
 - **A Claude skill / agent / command** → a new subdirectory under
   `dotfiles/claude/{skills,agents,commands}/`. Same story, symlinked wholesale.
 - **A package** → `roles/base/tasks/main.yml`.
-- **Another LLM augment** → a task file in `roles/llm_augments/tasks/`, a flag
-  in that role's `defaults`, and one `import_tasks` line in its `main.yml`.
+- **Another LLM augment** → a task file, a flag in `defaults/main.yml`, and
+  one `import_tasks` line in `main.yml` — in `roles/llm_augments/` if it's a
+  binary install, `roles/claude_plugins/` if it's installed via `claude
+  plugin install`.
 - **A tool with its own install dance** → its own role, tagged, added to
   `site.yml` and to whichever profiles should get it.
 
@@ -196,8 +241,9 @@ bootstrap.sh              the only shell script here
 group_vars/all.yml        profiles, pinned versions, paths
 host_vars/<hostname>.yml  per-machine overrides, loaded by real hostname
 dotfiles/                 symlink sources, mirroring $HOME
-roles/                    base shell git fonts node neovim tmux claude llm_augments
-                          chrome obsidian docker gnome (+ link helper)
+roles/                    base shell git fonts node neovim tmux claude
+                          llm_augments claude_plugins chrome obsidian docker
+                          gnome (+ link helper)
 ```
 
 ## Related repos

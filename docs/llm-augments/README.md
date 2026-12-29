@@ -5,9 +5,12 @@ Longer write-ups for each tool in the README's
 machine-wide vs. per-repo opt-in, and how Claude actually knows to reach for
 it.
 
-| Tool | Scope | Docs |
-|---|---|---|
-| [beads](beads.md) | per-repo opt-in (`bd init`) | issue tracker, agent memory |
-| [graphify](graphify.md) | global | codebase → knowledge graph |
-| [rtk](rtk.md) | global | strips noise from command output |
-| [caveman](caveman.md) | global | terse output style |
+These split across two roles — see [profile tiers](../../README.md#profiles)
+for why:
+
+| Tool | Role | Profile | Scope | Docs |
+|---|---|---|---|---|
+| [beads](beads.md) | `llm_augments` | full-only | per-repo opt-in (`bd init`) | issue tracker, agent memory |
+| [graphify](graphify.md) | `llm_augments` | full-only | global | codebase → knowledge graph |
+| [rtk](rtk.md) | `llm_augments` | full-only | global | strips noise from command output |
+| [caveman](caveman.md) | `claude_plugins` | dev + full | global | terse output style |
