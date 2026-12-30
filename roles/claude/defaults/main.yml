@@ -2,7 +2,7 @@
 # Everything else under ~/.claude is state or secrets — never managed here.
 #
 # settings.json is deliberately absent: Claude Code writes runtime preferences
-# into it, so it is merged rather than symlinked. See tasks/main.yml.
+# into it, so it is merged rather than symlinked. See roles/claude_settings.
 claude_linked_paths:
   - CLAUDE.md
   - graphify.md

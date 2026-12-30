@@ -57,7 +57,7 @@ This repo uses a **two-profile model** designed for the work/personal machine sp
 
 | Profile | Use Case | Roles |
 |---|---|---|
-| `dev` | **Work machine** — layer your visual/editor/desktop setup on top of work's own ansible (which provides opencode, docker, internal tools, Claude Code itself, and rtk/beads/graphify). | base, shell, git, fonts, node, neovim, tmux, starship, chrome, obsidian, gnome, nvidia, cc9s, **claude_plugins** |
+| `dev` | **Work machine** — layer your visual/editor/desktop setup on top of work's own ansible (which provides opencode, docker, internal tools, Claude Code itself, and rtk/beads/graphify). | base, shell, git, fonts, node, neovim, tmux, starship, chrome, obsidian, gnome, nvidia, cc9s, **claude_plugins**, **claude_settings** |
 | `full` *(default)* | **Personal machine** — everything. `dev` plus the tools work provides its own way. | `dev` + claude, llm_augments, docker, unity, unreal |
 
 The cut isn't "personal vs. infrastructure," it's **does work's own ansible
@@ -75,6 +75,10 @@ splits across two roles instead of living in one:
         │                   ansible doesn't provide these,   │
         │                   assumes `claude` CLI exists;     │
         │                   warns via ACTION REQUIRED if not)│
+        │ claude_settings  our keys merged into              │
+        │                  ~/.claude/settings.json (status   │
+        │                  line, theme, plugins) beside      │
+        │                  work's env block                  │
         └───────────────────────────────────────────────────┘
                                   │
                                   │ full = dev +
@@ -127,7 +131,8 @@ See `AGENTS.md` for the "which profile?" decision tree when adding new roles.
 | `tmux` | clones `tmux-config` to `~/.config/tmux`, plugins at pinned commits, links its scripts into `~/.local/bin`, seeds `~/.config/tmux-sessionizer/tmux-sessionizer.conf` once |
 | `starship` | Starship cross-shell prompt, pinned release, Rose Pine theme |
 | `cc9s` | [cc9s](https://github.com/kincoy/cc9s) — k9s-style TUI to browse, search, resume and delete Claude Code sessions; binary in `~/.local/bin` (dev + full). **Temporarily built from source** (fork commit of [PR #37](https://github.com/kincoy/cc9s/pull/37), role-local Go) because releases ≤ v0.2.3 fail to load session details — see `roles/cc9s/defaults/main.yml` to revert |
-| `claude` | Claude Code CLI + symlinks `CLAUDE.md`, `graphify.md`, `skills/`, `agents/`, `commands/`; merges managed keys into `settings.json` |
+| `claude` | Claude Code CLI + symlinks `CLAUDE.md`, `graphify.md`, `skills/`, `agents/`, `commands/` (full-only) |
+| `claude_settings` | merges `dotfiles/claude/settings.managed.json` into `~/.claude/settings.json` and links `statusline.sh`; key ownership vs. work's setup documented in `roles/claude_settings/tasks/main.yml` (dev + full) |
 | `llm_augments` | rtk, beads, graphify (binaries; full-only, work already installs these) |
 | `claude_plugins` | caveman (Claude Code plugin; dev + full) |
 | `chrome` | Google Chrome stable via official deb822 apt source |
@@ -169,15 +174,20 @@ llm_augment_caveman: false
 the flag above, or per-machine with `claude plugin disable caveman`.
 
 Marketplaces and enabled plugins reproduce on the next machine because they live
-in `dotfiles/claude/settings.managed.json`, which the role merges into
+in `dotfiles/claude/settings.managed.json`, which `roles/claude_settings` merges into
 `~/.claude/settings.json`. That file is deliberately **not** symlinked: Claude
 Code persists runtime preferences by writing it — `model` from `/model`, `theme`
 from `/config` — so a symlink turned every model switch into a diff in this repo.
 Only the managed keys are tracked; everything else stays machine-local.
 
-After editing `settings.managed.json`, run `./bootstrap.sh --only claude` to
+After editing `settings.managed.json`, run `./bootstrap.sh --only claude_settings` to
 apply it. Merging is additive: removing a key from that file does not remove it
 from machines that already have it — set it to `false` instead, or prune by hand.
+
+On the work machine the same file also carries work's `env` block (model
+gateway + API key) and rtk's hook. Never add `env` or `hooks` to the managed
+file: ours wins on conflict, and lists are replaced wholesale. The full
+ownership split is in `roles/claude_settings/tasks/main.yml`.
 
 ---
 
@@ -243,7 +253,8 @@ group_vars/all.yml        profiles, pinned versions, paths
 host_vars/<hostname>.yml  per-machine overrides, loaded by real hostname
 dotfiles/                 symlink sources, mirroring $HOME
 roles/                    base shell git fonts node neovim tmux claude
-                          llm_augments claude_plugins chrome obsidian docker
+                          llm_augments claude_plugins claude_settings chrome
+                          obsidian docker
                           gnome (+ link helper)
 ```
 

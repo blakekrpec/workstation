@@ -23,7 +23,7 @@ If something is installed by your work's own automation, **don't duplicate it he
 This repo uses a **two-profile model** designed for the work/personal split:
 
 ### `dev` — Work Layer
-**Roles:** base, shell, git, fonts, node, neovim, tmux, starship, chrome, obsidian, gnome, nvidia, cc9s, **claude_plugins**
+**Roles:** base, shell, git, fonts, node, neovim, tmux, starship, chrome, obsidian, gnome, nvidia, cc9s, **claude_plugins**, **claude_settings**
 
 **When to use:** On a work machine where corporate ansible already provides docker, opencode, the Claude Code CLI, and rtk/beads/graphify. Run `./bootstrap.sh --profile dev` to layer your visual/editor/desktop setup — and the Claude Code plugins work doesn't offer — on top.
 
@@ -153,10 +153,11 @@ Number your fragment (`10-`, `20-`, `30-`, `40-`) to control load order. PATH/en
 ## The `~/.claude` Rule
 
 The `~/.claude` directory mixes config (which belongs in git) with credentials and session transcripts (which don't). The `claude` role symlinks **only** the paths listed in `roles/claude/defaults/main.yml`:
-- `settings.json`
 - `CLAUDE.md`
 - `graphify.md`
 - `skills/`, `agents/`, `commands/` (directories, not their generated contents)
+
+`settings.json` is **merged, never symlinked**, by `roles/claude_settings` (dev + full), which also links `statusline.sh`. It is shared with work's Claude setup, so keys are split by owner — work owns `env` and rtk's `hooks`; we own only what is in `dotfiles/claude/settings.managed.json`. Never put `env`, API keys or `hooks` in that file. Details in `roles/claude_settings/tasks/main.yml`.
 
 **Never symlink the `~/.claude` directory itself** — that would expose credentials/session state to git.
 

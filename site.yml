@@ -88,6 +88,11 @@
     - role: claude_plugins
       tags: [claude_plugins, augments]
       when: "'claude_plugins' in active_roles"
+    # After claude_plugins: `claude plugin install` rewrites settings.json, so
+    # merging last keeps the managed keys authoritative.
+    - role: claude_settings
+      tags: [claude_settings]
+      when: "'claude_settings' in active_roles"
     - role: chrome
       tags: [chrome]
       when: "'chrome' in active_roles"

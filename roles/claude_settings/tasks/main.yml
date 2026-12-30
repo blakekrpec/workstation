@@ -1,0 +1,97 @@
+---
+# Personal Claude Code settings, merged into ~/.claude/settings.json on both
+# profiles. Split out of roles/claude (full-only, because it installs the CLI)
+# so the work machine gets them too.
+#
+# OWNERSHIP — settings.json is shared with work's tooling, so each side owns
+# a disjoint set of top-level keys and both only ever merge:
+#
+#   work   env (model gateway URL, API key, model aliases), written by work's
+#          own Claude Code setup (its install script and its ansible role)
+#          theme — only set if missing (setdefault), so ours wins
+#          hooks — rtk's PreToolUse hook, written once by `rtk init`
+#
+#   us     whatever is in dotfiles/claude/settings.managed.json:
+#          enabledPlugins, extraKnownMarketplaces, theme, statusLine
+#
+#   nobody model, modelSettings (per-model effort), and anything else Claude
+#          Code persists at runtime via /model, /effort, /config. Managing
+#          these would undo in-app changes on every converge.
+#
+# Because neither side touches the other's keys, run order doesn't matter.
+# Rules for settings.managed.json:
+#   - never add env, API keys or gateway URLs (ours wins on conflict, so it
+#     would clobber work's values and commit a secret)
+#   - never add hooks: combine() replaces lists wholesale, so it would wipe
+#     rtk's hook entry
+
+- name: claude_settings | ensure ~/.claude exists
+  ansible.builtin.file:
+    path: "{{ workstation_home }}/.claude"
+    state: directory
+    mode: "0700"
+
+# settings.json is merged, not symlinked. Claude Code persists runtime prefs by
+# writing this exact path — `model` from /model, `theme` from /config — and it
+# rewrites the whole document, reordering keys as it goes. Symlinked, that turned
+# every model switch into a diff in this repo. So the repo owns a *subset* of
+# keys (dotfiles/claude/settings.managed.json) and everything else on disk is
+# machine-local.
+- name: claude_settings | read any existing settings.json
+  ansible.builtin.slurp:
+    path: "{{ workstation_home }}/.claude/settings.json"
+  register: claude_settings_existing
+  # Absent on a fresh machine, which is normal.
+  failed_when: false
+
+- name: claude_settings | inspect settings.json
+  ansible.builtin.stat:
+    path: "{{ workstation_home }}/.claude/settings.json"
+    follow: false
+  register: claude_settings_stat
+
+# Machines converged by an earlier version of roles/claude have the path
+# symlinked into the repo. The link has to go before the merge below:
+# ansible.builtin.copy follows symlinks, so writing through it would land the
+# merged result straight back in the repo — the exact thing this is undoing.
+# The slurp above already captured the old content, so current model/theme
+# survive into the real file.
+- name: claude_settings | replace a legacy symlinked settings.json with a real file
+  when: claude_settings_stat.stat.islnk | default(false)
+  ansible.builtin.file:
+    path: "{{ workstation_home }}/.claude/settings.json"
+    state: absent
+
+# Comparing parsed dicts rather than file bytes matters: Claude Code writes its
+# own key order, so a byte comparison would rewrite the file on every converge
+# and report changed forever.
+#
+# The islnk/exists arms are not redundant with the dict comparison — they are
+# required. When the managed keys are already present and correct, the merged
+# dict equals the current one, so the comparison alone is false; on the run that
+# removes a legacy symlink that would delete settings.json and never write it
+# back.
+#
+# mode 0600: work's env block puts the gateway API key in this file.
+- name: claude_settings | merge managed keys into settings.json
+  when: >-
+    claude_settings_merged != claude_settings_current
+    or (claude_settings_stat.stat.islnk | default(false))
+    or (not claude_settings_stat.stat.exists)
+  vars:
+    claude_settings_current: "{{ (claude_settings_existing.content | b64decode | from_json) if (claude_settings_existing.content is defined) else {} }}"
+    claude_settings_managed: "{{ lookup('file', workstation_repo ~ '/dotfiles/claude/settings.managed.json') | from_json }}"
+    claude_settings_merged: "{{ claude_settings_current | combine(claude_settings_managed, recursive=true) }}"
+  ansible.builtin.copy:
+    dest: "{{ workstation_home }}/.claude/settings.json"
+    content: "{{ claude_settings_merged | to_nice_json }}\n"
+    mode: "0600"
+
+# Target of the statusLine key above. Linked, so editing the script in the repo
+# takes effect on the next refresh with no playbook run.
+- name: claude_settings | link statusline.sh into ~/.claude
+  ansible.builtin.include_role:
+    name: link
+  vars:
+    link_src: "{{ workstation_repo }}/dotfiles/claude/statusline.sh"
+    link_dest: "{{ workstation_home }}/.claude/statusline.sh"
