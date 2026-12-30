@@ -76,6 +76,9 @@
     - role: starship
       tags: [starship]
       when: "'starship' in active_roles"
+    - role: cc9s
+      tags: [cc9s]
+      when: "'cc9s' in active_roles"
     - role: claude
       tags: [claude]
       when: "'claude' in active_roles"

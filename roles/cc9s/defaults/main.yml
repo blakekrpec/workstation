@@ -1,0 +1,14 @@
+---
+# cc9s — https://github.com/kincoy/cc9s
+# k9s-style TUI for browsing, searching, resuming and deleting Claude Code
+# sessions (reads ~/.claude/projects). Installed from the GitHub release binary
+# at a pinned version; bump cc9s_version deliberately.
+#
+# Keep the "v" off: the release tag gets it added back in the URL below.
+cc9s_version: "0.2.3"
+cc9s_install_dir: "{{ workstation_home }}/.local/bin"
+
+# Upstream names assets cc9s-<os>-<arch> with Go-style arch names.
+cc9s_arch: "{{ {'x86_64': 'amd64', 'aarch64': 'arm64'}[ansible_facts.architecture] }}"
+cc9s_base_url: "https://github.com/kincoy/cc9s/releases/download/v{{ cc9s_version }}"
+cc9s_asset: "cc9s-linux-{{ cc9s_arch }}"

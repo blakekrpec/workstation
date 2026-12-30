@@ -23,7 +23,7 @@ If something is installed by your work's own automation, **don't duplicate it he
 This repo uses a **two-profile model** designed for the work/personal split:
 
 ### `dev` — Work Layer
-**Roles:** base, shell, git, fonts, node, neovim, tmux, starship, chrome, obsidian, gnome, nvidia, **claude_plugins**
+**Roles:** base, shell, git, fonts, node, neovim, tmux, starship, chrome, obsidian, gnome, nvidia, cc9s, **claude_plugins**
 
 **When to use:** On a work machine where corporate ansible already provides docker, opencode, the Claude Code CLI, and rtk/beads/graphify. Run `./bootstrap.sh --profile dev` to layer your visual/editor/desktop setup — and the Claude Code plugins work doesn't offer — on top.
 
@@ -33,6 +33,7 @@ This repo uses a **two-profile model** designed for the work/personal split:
 - Desktop environment (gnome-terminal, gnome settings/keybinds, extensions)
 - Browsers & productivity (chrome, obsidian)
 - Dev fundamentals (git, fonts, node/nvm)
+- cc9s (k9s-style TUI to browse, resume and delete Claude Code sessions)
 - Claude Code *plugins* work doesn't provide: caveman
   (`claude_plugins` role). This assumes a `claude` CLI already exists (work's
   own ansible, presumably) — if it doesn't, the role queues an "ACTION

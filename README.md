@@ -57,7 +57,7 @@ This repo uses a **two-profile model** designed for the work/personal machine sp
 
 | Profile | Use Case | Roles |
 |---|---|---|
-| `dev` | **Work machine** — layer your visual/editor/desktop setup on top of work's own ansible (which provides opencode, docker, internal tools, Claude Code itself, and rtk/beads/graphify). | base, shell, git, fonts, node, neovim, tmux, starship, chrome, obsidian, gnome, nvidia, **claude_plugins** |
+| `dev` | **Work machine** — layer your visual/editor/desktop setup on top of work's own ansible (which provides opencode, docker, internal tools, Claude Code itself, and rtk/beads/graphify). | base, shell, git, fonts, node, neovim, tmux, starship, chrome, obsidian, gnome, nvidia, cc9s, **claude_plugins** |
 | `full` *(default)* | **Personal machine** — everything. `dev` plus the tools work provides its own way. | `dev` + claude, llm_augments, docker, unity, unreal |
 
 The cut isn't "personal vs. infrastructure," it's **does work's own ansible
@@ -68,7 +68,7 @@ splits across two roles instead of living in one:
                               profile: dev
         ┌───────────────────────────────────────────────────┐
         │ base, shell, git, fonts, node, neovim, tmux,       │
-        │ starship, chrome, obsidian, gnome, nvidia          │
+        │ starship, chrome, obsidian, gnome, nvidia, cc9s    │
         │                                                    │
         │ claude_plugins   caveman                           │
         │                  (Claude Code *plugins* — work's   │
@@ -126,6 +126,7 @@ See `AGENTS.md` for the "which profile?" decision tree when adding new roles.
 | `neovim` | pinned Neovim release + clones `neovim-config` to `~/.config/nvim` |
 | `tmux` | clones `tmux-config` to `~/.config/tmux`, plugins at pinned commits, links its scripts into `~/.local/bin`, seeds `~/.config/tmux-sessionizer/tmux-sessionizer.conf` once |
 | `starship` | Starship cross-shell prompt, pinned release, Rose Pine theme |
+| `cc9s` | [cc9s](https://github.com/kincoy/cc9s) — k9s-style TUI to browse, search, resume and delete Claude Code sessions; pinned release binary in `~/.local/bin` (dev + full) |
 | `claude` | Claude Code CLI + symlinks `CLAUDE.md`, `graphify.md`, `skills/`, `agents/`, `commands/`; merges managed keys into `settings.json` |
 | `llm_augments` | rtk, beads, graphify (binaries; full-only, work already installs these) |
 | `claude_plugins` | caveman (Claude Code plugin; dev + full) |

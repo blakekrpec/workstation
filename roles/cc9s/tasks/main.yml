@@ -1,0 +1,20 @@
+---
+# Installs the cc9s binary at a pinned version into ~/.local/bin (already on
+# PATH via dotfiles/bash/bashrc.d/10-path.sh), so no sudo is needed.
+#
+# get_url is the idempotency check: it verifies the destination against the
+# release's checksums.txt and only re-downloads when that differs, so bumping
+# cc9s_version reinstalls and a normal converge changes nothing.
+
+- name: cc9s | ensure {{ cc9s_install_dir }} exists
+  ansible.builtin.file:
+    path: "{{ cc9s_install_dir }}"
+    state: directory
+    mode: "0755"
+
+- name: cc9s | install {{ cc9s_version }}
+  ansible.builtin.get_url:
+    url: "{{ cc9s_base_url }}/{{ cc9s_asset }}"
+    dest: "{{ cc9s_install_dir }}/cc9s"
+    checksum: "sha256:{{ cc9s_base_url }}/checksums.txt"
+    mode: "0755"
