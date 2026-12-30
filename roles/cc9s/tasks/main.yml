@@ -1,10 +1,9 @@
 ---
-# Installs the cc9s binary at a pinned version into ~/.local/bin (already on
-# PATH via dotfiles/bash/bashrc.d/10-path.sh), so no sudo is needed.
+# Installs cc9s into ~/.local/bin (already on PATH via
+# dotfiles/bash/bashrc.d/10-path.sh), so no sudo is needed.
 #
-# get_url is the idempotency check: it verifies the destination against the
-# release's checksums.txt and only re-downloads when that differs, so bumping
-# cc9s_version reinstalls and a normal converge changes nothing.
+# cc9s_install_method picks the path. `source` is a temporary bandaid for an
+# upstream bug (see defaults/main.yml for the why and how to undo it).
 
 - name: cc9s | ensure {{ cc9s_install_dir }} exists
   ansible.builtin.file:
@@ -12,9 +11,82 @@
     state: directory
     mode: "0755"
 
-- name: cc9s | install {{ cc9s_version }}
+# get_url is the idempotency check: it verifies the destination against the
+# release's checksums.txt and only re-downloads when that differs, so bumping
+# cc9s_version reinstalls and a normal converge changes nothing. Switching back
+# from `source` also replaces the built binary, since its checksum differs.
+- name: cc9s | install release {{ cc9s_version }}
+  when: cc9s_install_method == 'release'
   ansible.builtin.get_url:
     url: "{{ cc9s_base_url }}/{{ cc9s_asset }}"
     dest: "{{ cc9s_install_dir }}/cc9s"
     checksum: "sha256:{{ cc9s_base_url }}/checksums.txt"
     mode: "0755"
+
+# BANDAID: build the fixed commit from PR #37 until upstream ships a release
+# with it. Delete this whole block when cc9s_install_method goes back to
+# `release`.
+- name: cc9s | build from source @ {{ cc9s_src_commit[:7] }} (bandaid for kincoy/cc9s#37)
+  when: cc9s_install_method == 'source'
+  block:
+    - name: cc9s | ensure cache dir exists
+      ansible.builtin.file:
+        path: "{{ cc9s_cache_dir }}/go-{{ cc9s_go_version }}"
+        state: directory
+        mode: "0755"
+
+    - name: cc9s | download Go {{ cc9s_go_version }} (build-only toolchain)
+      ansible.builtin.get_url:
+        url: "https://go.dev/dl/go{{ cc9s_go_version }}.linux-{{ cc9s_arch }}.tar.gz"
+        dest: "{{ cc9s_cache_dir }}/go{{ cc9s_go_version }}.linux-{{ cc9s_arch }}.tar.gz"
+        checksum: "sha256:{{ cc9s_go_sha256[cc9s_arch] }}"
+        mode: "0644"
+
+    - name: cc9s | unpack Go {{ cc9s_go_version }}
+      ansible.builtin.unarchive:
+        src: "{{ cc9s_cache_dir }}/go{{ cc9s_go_version }}.linux-{{ cc9s_arch }}.tar.gz"
+        dest: "{{ cc9s_cache_dir }}/go-{{ cc9s_go_version }}"
+        remote_src: true
+        creates: "{{ cc9s_go_root }}/bin/go"
+
+    - name: cc9s | checkout {{ cc9s_src_repo }} @ {{ cc9s_src_commit[:7] }}
+      ansible.builtin.git:
+        repo: "{{ cc9s_src_repo }}"
+        dest: "{{ cc9s_src_dir }}"
+        version: "{{ cc9s_src_commit }}"
+        force: true
+
+    # The stamp records which commit + Go version produced the installed
+    # binary, so a normal converge skips the build and a pin bump rebuilds.
+    - name: cc9s | check build stamp
+      ansible.builtin.stat:
+        path: "{{ cc9s_cache_dir }}/built-{{ cc9s_src_commit }}-go{{ cc9s_go_version }}"
+      register: cc9s_stamp
+
+    - name: cc9s | check installed binary
+      ansible.builtin.stat:
+        path: "{{ cc9s_install_dir }}/cc9s"
+      register: cc9s_bin
+
+    - name: cc9s | go build (same flags as upstream release.yml)
+      when: not (cc9s_stamp.stat.exists and cc9s_bin.stat.exists)
+      ansible.builtin.command:
+        cmd: >-
+          {{ cc9s_go_root }}/bin/go build "-ldflags=-s -w"
+          -o {{ cc9s_install_dir }}/cc9s .
+        chdir: "{{ cc9s_src_dir }}"
+      environment:
+        CGO_ENABLED: "0"
+        # Never let go.mod trigger a silent toolchain download.
+        GOTOOLCHAIN: local
+        GOROOT: "{{ cc9s_go_root }}"
+        GOPATH: "{{ cc9s_cache_dir }}/gopath"
+        GOCACHE: "{{ cc9s_cache_dir }}/gocache"
+        GOMODCACHE: "{{ cc9s_cache_dir }}/gopath/pkg/mod"
+
+    - name: cc9s | write build stamp
+      when: not (cc9s_stamp.stat.exists and cc9s_bin.stat.exists)
+      ansible.builtin.copy:
+        content: "{{ cc9s_src_repo }} {{ cc9s_src_commit }} go{{ cc9s_go_version }}\n"
+        dest: "{{ cc9s_cache_dir }}/built-{{ cc9s_src_commit }}-go{{ cc9s_go_version }}"
+        mode: "0644"

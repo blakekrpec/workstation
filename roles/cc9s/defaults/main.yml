@@ -1,14 +1,54 @@
 ---
 # cc9s — https://github.com/kincoy/cc9s
 # k9s-style TUI for browsing, searching, resuming and deleting Claude Code
-# sessions (reads ~/.claude/projects). Installed from the GitHub release binary
-# at a pinned version; bump cc9s_version deliberately.
+# sessions (reads ~/.claude/projects).
 #
-# Keep the "v" off: the release tag gets it added back in the URL below.
-cc9s_version: "0.2.3"
+# Two install methods, picked by cc9s_install_method:
+#   release — pinned upstream GitHub release binary (the normal path)
+#   source  — build a pinned commit with a role-local Go toolchain
+#
+# BANDAID (2026-12-30): we are on `source` only because every upstream release
+# up to and including v0.2.3 (and upstream main @ b97a130) cannot open session
+# details or logs. The TUI says "Failed to load session details" and
+# `cc9s sessions inspect <id>` reports:
+#   bufio.Scanner: token too long
+# ParseSessionStats and the log parser read transcripts with bufio.Scanner's
+# default 64 KiB line limit, and current Claude Code writes far longer lines
+# (tool results, api-request-shape, prompt_snapshot/instructions attachments).
+# It is a cc9s bug, not something specific to this machine's Claude setup.
+#
+# Fix: https://github.com/kincoy/cc9s/pull/37 (open, unmerged as of this date).
+# Its head is lxhandsome/cc9s main @ 97fcbf9, which we build here. It also adds
+# a session NAME column; the diff was reviewed and is read-only parsing + UI.
+#
+# TO UNDO: once a cc9s release contains the fix, set cc9s_install_method back
+# to "release", bump cc9s_version, and delete the cc9s_src_* / cc9s_go_* vars
+# and the source block in tasks/main.yml. ~/.cache/workstation/cc9s can then
+# be removed by hand.
+cc9s_install_method: source
 cc9s_install_dir: "{{ workstation_home }}/.local/bin"
 
 # Upstream names assets cc9s-<os>-<arch> with Go-style arch names.
 cc9s_arch: "{{ {'x86_64': 'amd64', 'aarch64': 'arm64'}[ansible_facts.architecture] }}"
+
+# --- release method --------------------------------------------------------
+# Keep the "v" off: the release tag gets it added back in the URL below.
+cc9s_version: "0.2.3"
 cc9s_base_url: "https://github.com/kincoy/cc9s/releases/download/v{{ cc9s_version }}"
 cc9s_asset: "cc9s-linux-{{ cc9s_arch }}"
+
+# --- source method (bandaid, see above) -------------------------------------
+# Pin the fork by commit, never by branch: a third-party main can move.
+cc9s_src_repo: "https://github.com/lxhandsome/cc9s"
+cc9s_src_commit: "97fcbf9059b3e181219175c6250a5c1f0119863d"
+cc9s_cache_dir: "{{ workstation_home }}/.cache/workstation/cc9s"
+cc9s_src_dir: "{{ cc9s_cache_dir }}/src"
+
+# Build-only Go toolchain, unpacked under the cache dir and never put on PATH.
+# cc9s's go.mod needs go >= 1.25.0; Ubuntu's golang-go is 1.22. Checksums are
+# from https://go.dev/dl/?mode=json — update both when bumping the version.
+cc9s_go_version: "1.25.14"
+cc9s_go_sha256:
+  amd64: "a21ae5633a269bcd7e90cf767e48225633795e99d831742cbf3397064fee7712"
+  arm64: "9bf234ea70ffec9347fdf6b22ce4add51717d3386a38a441e8c8743fceb5eaee"
+cc9s_go_root: "{{ cc9s_cache_dir }}/go-{{ cc9s_go_version }}/go"

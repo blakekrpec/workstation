@@ -126,7 +126,7 @@ See `AGENTS.md` for the "which profile?" decision tree when adding new roles.
 | `neovim` | pinned Neovim release + clones `neovim-config` to `~/.config/nvim` |
 | `tmux` | clones `tmux-config` to `~/.config/tmux`, plugins at pinned commits, links its scripts into `~/.local/bin`, seeds `~/.config/tmux-sessionizer/tmux-sessionizer.conf` once |
 | `starship` | Starship cross-shell prompt, pinned release, Rose Pine theme |
-| `cc9s` | [cc9s](https://github.com/kincoy/cc9s) — k9s-style TUI to browse, search, resume and delete Claude Code sessions; pinned release binary in `~/.local/bin` (dev + full) |
+| `cc9s` | [cc9s](https://github.com/kincoy/cc9s) — k9s-style TUI to browse, search, resume and delete Claude Code sessions; binary in `~/.local/bin` (dev + full). **Temporarily built from source** (fork commit of [PR #37](https://github.com/kincoy/cc9s/pull/37), role-local Go) because releases ≤ v0.2.3 fail to load session details — see `roles/cc9s/defaults/main.yml` to revert |
 | `claude` | Claude Code CLI + symlinks `CLAUDE.md`, `graphify.md`, `skills/`, `agents/`, `commands/`; merges managed keys into `settings.json` |
 | `llm_augments` | rtk, beads, graphify (binaries; full-only, work already installs these) |
 | `claude_plugins` | caveman (Claude Code plugin; dev + full) |
