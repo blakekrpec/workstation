@@ -24,8 +24,6 @@ gnome_dconf_trees:
     file: mutter.ini
   - path: /org/gnome/shell/extensions/vitals/
     file: vitals.ini
-  - path: /org/gnome/shell/extensions/multi-monitors-bar/
-    file: multi-monitors-bar.ini
   - path: /org/gnome/terminal/legacy/
     file: terminal.ini
 
@@ -49,7 +47,7 @@ gnome_apps:
 # in its metadata.json is installed but silently never loaded.
 gnome_extensions_from_ego:
   - uuid: Vitals@CoreCoding.com
-    version: 80
+    version: 86
   # "Multi Monitor Bar", a fork of spin83's Multi Monitors. shell.ini enables
   # this UUID, so without it here the extension is enabled-but-absent and the
   # shell just skips it.

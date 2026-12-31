@@ -86,7 +86,7 @@ pinned_versions:
     check_method: apt_repo
   
   - name: Vitals GNOME Extension
-    current: 80
+    current: 86
     file: roles/gnome/defaults/main.yml
     var: gnome_extensions_from_ego[0].version
     upstream: https://extensions.gnome.org/extension/1460/vitals/

@@ -105,3 +105,24 @@
   loop: "{{ gnome_dconf_trees }}"
   loop_control:
     label: "{{ item.path }}"
+
+# Vitals does not watch its hot-sensors key, so loading vitals.ini leaves the
+# panel as it was. Reloading the extension redraws it in the listed order. This
+# runs on every converge because the panel can be stale while dconf is correct.
+# `gnome-extensions enable` appends to enabled-extensions, so shell.ini lists
+# Vitals last to keep the next converge from reporting a change.
+- name: gnome | check whether the running shell knows Vitals
+  ansible.builtin.command:
+    cmd: gnome-extensions info Vitals@CoreCoding.com
+  register: gnome_vitals_info
+  changed_when: false
+  failed_when: false
+
+- name: gnome | reload Vitals to redraw the panel
+  ansible.builtin.shell:
+    cmd: |
+      gnome-extensions disable Vitals@CoreCoding.com
+      sleep 1
+      gnome-extensions enable Vitals@CoreCoding.com
+  when: gnome_vitals_info.rc | default(1) == 0
+  changed_when: false
