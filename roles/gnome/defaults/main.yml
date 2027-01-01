@@ -47,9 +47,9 @@ gnome_apps:
 # in its metadata.json is installed but silently never loaded.
 gnome_extensions_from_ego:
   - uuid: Vitals@CoreCoding.com
-    version: 86
+    version: 87
   # "Multi Monitor Bar", a fork of spin83's Multi Monitors. shell.ini enables
   # this UUID, so without it here the extension is enabled-but-absent and the
   # shell just skips it.
   - uuid: multi-monitors-bar@frederykabryan
-    version: 48
+    version: 62

@@ -2,9 +2,9 @@
 # Docker CE versions — pinned for stability. Floating versions can break things.
 # Check available versions: apt-cache madison docker-ce
 # Update deliberately: change the pins, converge, verify, commit.
-docker_version: "5:29.6.2-1~ubuntu.24.04~noble"
-docker_cli_version: "5:29.6.2-1~ubuntu.24.04~noble"
-containerd_version: "2.2.6-1~ubuntu.24.04~noble"
+docker_version: "5:29.10.2-1~ubuntu.24.04~noble"
+docker_cli_version: "5:29.10.2-1~ubuntu.24.04~noble"
+containerd_version: "2.4.3-1~ubuntu.24.04~noble"
 
 docker_keyring_url: https://download.docker.com/linux/ubuntu/gpg
 docker_keyring_path: /etc/apt/keyrings/docker.gpg
@@ -20,7 +20,7 @@ docker_packages:
 
 # NVIDIA Container Toolkit integration
 nvidia_toolkit_enabled: true
-nvidia_toolkit_version: "1.19.1-1"
+nvidia_toolkit_version: "1.20.3-1"
 nvidia_keyring_url: https://nvidia.github.io/libnvidia-container/gpgkey
 nvidia_keyring_path: /etc/apt/keyrings/nvidia-container-toolkit.gpg
 nvidia_repo_list_url: https://nvidia.github.io/libnvidia-container/stable/deb/nvidia-container-toolkit.list

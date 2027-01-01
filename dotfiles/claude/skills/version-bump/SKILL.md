@@ -37,14 +37,14 @@ pinned_versions:
     check_method: github_releases
   
   - name: starship
-    current: v1.26.0
+    current: v1.28.1
     file: roles/starship/defaults/main.yml
     var: starship_version
     upstream: https://github.com/starship/starship/releases
     check_method: github_releases
   
   - name: obsidian
-    current: 1.12.7
+    current: 1.16.2
     file: roles/obsidian/defaults/main.yml
     var: obsidian_version
     upstream: https://github.com/obsidianmd/obsidian-releases/releases
@@ -65,28 +65,28 @@ pinned_versions:
     check_method: github_releases
   
   - name: nvidia-container-toolkit
-    current: 1.19.1-1
+    current: 1.20.3-1
     file: roles/docker/defaults/main.yml
     var: nvidia_toolkit_version
     upstream: https://nvidia.github.io/libnvidia-container/
     check_method: apt_repo
   
   - name: docker-ce
-    current: "5:29.6.2-1~ubuntu.24.04~noble"
+    current: "5:29.10.2-1~ubuntu.24.04~noble"
     file: roles/docker/defaults/main.yml
     var: docker_version
     upstream: https://download.docker.com/linux/ubuntu
     check_method: apt_repo
   
   - name: containerd.io
-    current: "2.2.6-1~ubuntu.24.04~noble"
+    current: "2.4.3-1~ubuntu.24.04~noble"
     file: roles/docker/defaults/main.yml
     var: containerd_version
     upstream: https://download.docker.com/linux/ubuntu
     check_method: apt_repo
   
   - name: Vitals GNOME Extension
-    current: 86
+    current: 87
     file: roles/gnome/defaults/main.yml
     var: gnome_extensions_from_ego[0].version
     upstream: https://extensions.gnome.org/extension/1460/vitals/
